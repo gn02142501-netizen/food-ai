@@ -99,14 +99,21 @@
     </div>
   </div>
 
-  <div class="card">
-    <label class="upload-btn">
-      📷 拍照 或 從相簿選擇餐點
-      <input type="file" id="imageInput" accept="image/*" onchange="handleImage(event)" />
-    </label>
+    <div class="card">
+    <div class="grid-2">
+      <label class="upload-btn" style="background:#059669;">
+        📷 直接拍照
+        <input type="file" accept="image/*" capture="environment" onchange="handleImage(event)" />
+      </label>
+      <label class="upload-btn" style="background:#2563eb;">
+        🖼️ 相簿上傳
+        <input type="file" accept="image/*" onchange="handleImage(event)" />
+      </label>
+    </div>
     <img id="preview" class="preview-img" />
     <div id="statusText" class="status"></div>
   </div>
+
 
   <div class="card">
     <div style="font-weight:600; margin-bottom:8px;">📋 當日已記錄餐點</div>
