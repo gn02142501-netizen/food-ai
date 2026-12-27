@@ -129,7 +129,7 @@ async function handleImage(event) {
   status.innerText = '⏳ AI 正在分析中...';
 
   const host = 'generativelanguage' + '.googleapis.com';
-  const url = 'https://' + host + '/v1beta/models/gemini-2.0-flash:generateContent?key=' + cleanKey;
+  const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + cleanKey;
 
   try {
     const base64Data = await compressImage(file);
