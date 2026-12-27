@@ -119,7 +119,7 @@ async function handleImage(event) {
   const file = event.target.files[0];
   if (!file) return;
   // 自動過濾掉金鑰裡任何非英數字與符號的隱藏字元
-  const cleanKey = (getSettings().apiKey || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const cleanKey = (getSettings().apiKey || '').trim().replace(/\s+/g, '');
   if (!cleanKey) { alert('請先點右上角「設定」填入正確的 Gemini API Key！'); openSettings(); return; }
 
   const preview = document.getElementById('preview');
