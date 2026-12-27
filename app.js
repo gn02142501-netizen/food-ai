@@ -115,44 +115,57 @@ function compressImage(file) {
     reader.readAsDataURL(file);
   });
 }
-
 async function handleImage(event) {
   const file = event.target.files[0];
   if (!file) return;
-  const { apiKey } = getSettings();
-  if (!apiKey) { alert('請先點右上角「設定」填入 Gemini API Key！'); openSettings(); return; }
+  // 自動過濾掉金鑰裡任何非英數字與符號的隱藏字元
+  const cleanKey = (getSettings().apiKey || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!cleanKey) { alert('請先點右上角「設定」填入正確的 Gemini API Key！'); openSettings(); return; }
 
   const preview = document.getElementById('preview');
   preview.src = URL.createObjectURL(file);
   preview.style.display = 'block';
   const status = document.getElementById('statusText');
-  status.innerText = '⏳ AI 正在分析食物成分與熱量...';
+  status.innerText = '⏳ AI 正在分析中...';
+
+  const host = 'generativelanguage' + '.googleapis.com';
+  const url = 'https://' + host + '/v1beta/models/gemini-2.0-flash:generateContent?key=' + cleanKey;
 
   try {
     const base64Data = await compressImage(file);
-    const prompt = '你是一位台灣專業營養師。請辨識照片中的所有食物，估算各自重量(克)、熱量(kcal)、蛋白質(g)、碳水化合物(g)、脂肪(g)。請嚴格只回傳純 JSON 陣列，不要任何 markdown 標記或額外文字，格式如下：[{"name":"食物名稱","grams":150,"calories":250,"protein":20,"carbs":15,"fat":10}]';
-    const host = 'generativelanguage' + '.googleapis.com';
-    const url = 'https://' + host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
+    const prompt = '你是一位台灣專業營養師。請辨識照片中的所有食物，估算各自重量(克)、熱量(kcal)、蛋白質(g)、碳水化合物(g)、脂肪(g)。請回傳 JSON 陣列，格式如下：[{"name":"食物名稱","grams":150,"calories":250,"protein":20,"carbs":15,"fat":10}]';
+
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }] })
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
     });
 
     const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
-    let rawText = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
-    const items = JSON.parse(rawText);
+    if (data.error) throw new Error(`API錯誤(${data.error.code}): ${data.error.message}`);
+    if (!data.candidates || !data.candidates[0]) throw new Error('AI 未回傳結果');
+
+    let rawText = data.candidates[0].content.parts[0].text.trim();
+    const match = rawText.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('格式解析失敗');
+    const items = JSON.parse(match[0]);
 
     const logs = getLogs();
     items.forEach(it => logs.push({
-      name: it.name || '未知食物', grams: Number(it.grams) || 0, calories: Number(it.calories) || 0,
-      protein: Number(it.protein) || 0, carbs: Number(it.carbs) || 0, fat: Number(it.fat) || 0
+      name: it.name || '未知食物',
+      grams: Number(it.grams) || 0,
+      calories: Number(it.calories) || 0,
+      protein: Number(it.protein) || 0,
+      carbs: Number(it.carbs) || 0,
+      fat: Number(it.fat) || 0
     }));
     saveLogs(logs);
     status.innerText = `✅ 已自動加入 ${items.length} 項食物紀錄！`;
   } catch (err) {
-    status.innerText = '❌ 分析失敗：' + err.message;
+    status.innerHTML = `❌ 錯誤：${err.message}<br><span style="font-size:0.75rem; word-break:break-all;">連線目標：${host}｜金鑰長度：${cleanKey.length}碼</span>`;
   }
   event.target.value = '';
 }
