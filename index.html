@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <title>AI 專屬熱量營養紀錄</title>
   <style>
     :root { --bg: #f4f6f9; --card: #ffffff; --primary: #10b981; --text: #1f2937; --sub: #6b7280; --border: #e5e7eb; }
@@ -16,7 +19,6 @@
     .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
     .stat-lbl { font-size: 0.75rem; color: var(--sub); margin-top: 2px; }
     .upload-btn { display: block; width: 100%; background: var(--primary); color: #fff; text-align: center; padding: 14px; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; border: none; }
-    .upload-btn:disabled { background: #9ca3af; }
     input[type="file"] { display: none; }
     .preview-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; margin-top: 10px; display: none; }
     .food-item { border-bottom: 1px solid var(--border); padding: 10px 0; display: flex; justify-content: space-between; align-items: center; }
@@ -36,7 +38,6 @@
     <button class="btn-sm" onclick="openSettings()">⚙️ 設定</button>
   </h1>
 
-  <!-- 今日統計 -->
   <div class="card">
     <div style="font-size:0.85rem; color:var(--sub); margin-bottom:10px; display:flex; justify-content:space-between;">
       <span id="todayDate"></span>
@@ -50,9 +51,8 @@
     </div>
   </div>
 
-  <!-- 拍照辨識 -->
   <div class="card">
-    <label class="upload-btn" id="uploadLabel">
+    <label class="upload-btn">
       📷 拍照或選擇餐點照片
       <input type="file" id="imageInput" accept="image/*" capture="environment" onchange="handleImage(event)" />
     </label>
@@ -60,13 +60,11 @@
     <div id="statusText" class="status"></div>
   </div>
 
-  <!-- 今日紀錄清單 -->
   <div class="card">
     <div style="font-weight:600; margin-bottom:8px;">📋 今日已記錄餐點</div>
     <div id="foodList"></div>
   </div>
 
-  <!-- 設定視窗 -->
   <div class="modal" id="settingsModal">
     <div class="modal-content">
       <h3 style="margin-top:0;">⚙️ 個人設定</h3>
@@ -103,20 +101,9 @@
       render();
     }
 
-    function getLogs() {
-      return JSON.parse(localStorage.getItem(todayKey) || '[]');
-    }
-
-    function saveLogs(logs) {
-      localStorage.setItem(todayKey, JSON.stringify(logs));
-      render();
-    }
-
-    function deleteItem(idx) {
-      const logs = getLogs();
-      logs.splice(idx, 1);
-      saveLogs(logs);
-    }
+    function getLogs() { return JSON.parse(localStorage.getItem(todayKey) || '[]'); }
+    function saveLogs(logs) { localStorage.setItem(todayKey, JSON.stringify(logs)); render(); }
+    function deleteItem(idx) { const logs = getLogs(); logs.splice(idx, 1); saveLogs(logs); }
 
     function render() {
       const s = getSettings();
@@ -178,11 +165,9 @@
 
       try {
         const base64Data = await compressImage(file);
-        const prompt = `你是一位台灣專業營養師。請辨識照片中的所有食物，估算各自重量(克)、熱量(kcal)、蛋白質(g)、碳水化合物(g)、脂肪(g)。
-請嚴格只回傳純 JSON 陣列，不要任何 markdown 標記或額外文字，格式如下：
-[{"name":"食物名稱","grams":150,"calories":250,"protein":20,"carbs":15,"fat":10}]`;
+        const prompt = `你是一位台灣專業營養師。請辨識照片中的所有食物，估算各自重量(克)、熱量(kcal)、蛋白質(g)、碳水化合物(g)、脂肪(g)。請嚴格只回傳純 JSON 陣列，不要任何 markdown 標記或額外文字，格式如下：[{"name":"食物名稱","grams":150,"calories":250,"protein":20,"carbs":15,"fat":10}]`;
 
-        const res = await fetch(`https://googleapis.com{apiKey}`, {
+        const res = await fetch('https://googleapis.com' + apiKey, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
