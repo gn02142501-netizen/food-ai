@@ -10,7 +10,7 @@
   <style>
     :root { --bg: #f4f6f9; --card: #ffffff; --primary: #10b981; --blue: #3b82f6; --purple: #8b5cf6; --text: #1f2937; --sub: #6b7280; --border: #e5e7eb; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 520px; margin: 0 auto; padding-bottom: 40px; }
+    body { margin: 0 auto; background: var(--bg); color: var(--text); padding: 16px 16px 40px; max-width: 520px; }
     h1 { font-size: 1.25rem; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
     .btn-sm { background: #e5e7eb; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600; color: var(--text); }
     .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
@@ -25,7 +25,6 @@
     .sub-title { font-size: 0.82rem; font-weight: 600; color: var(--sub); display: flex; justify-content: space-between; margin-bottom: 8px; }
     .water-btns { display: flex; gap: 6px; margin-top: 8px; }
     .w-btn { flex: 1; background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 0; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .w-btn:active { background: #dbeafe; }
     .weight-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
     .weight-input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-weight: 600; text-align: center; }
     .save-w-btn { background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -51,7 +50,6 @@
     <button class="btn-sm" onclick="openSettings()">⚙️ 設定</button>
   </h1>
 
-  <!-- 日期切換與熱量營養總覽 -->
   <div class="card">
     <div class="date-bar">
       <button class="date-nav" onclick="changeDate(-1)">◀</button>
@@ -67,10 +65,8 @@
     </div>
   </div>
 
-  <!-- 飲水與體重雙欄紀錄 -->
   <div class="card">
     <div class="grid-2">
-      <!-- 飲水區塊 -->
       <div class="sub-card">
         <div class="sub-title">
           <span>💧 今日飲水</span>
@@ -87,7 +83,6 @@
         </div>
       </div>
 
-      <!-- 體重區塊 -->
       <div class="sub-card">
         <div class="sub-title">
           <span>⚖️ 當日體重</span>
@@ -104,7 +99,6 @@
     </div>
   </div>
 
-  <!-- 拍照或從相簿選擇辨識 -->
   <div class="card">
     <label class="upload-btn">
       📷 拍照 或 從相簿選擇餐點
@@ -114,13 +108,11 @@
     <div id="statusText" class="status"></div>
   </div>
 
-  <!-- 當日餐點清單 -->
   <div class="card">
     <div style="font-weight:600; margin-bottom:8px;">📋 當日已記錄餐點</div>
     <div id="foodList"></div>
   </div>
 
-  <!-- 設定視窗 -->
   <div class="modal" id="settingsModal">
     <div class="modal-content">
       <h3 style="margin-top:0;">⚙️ 個人目標與 API 設定</h3>
@@ -134,177 +126,6 @@
     </div>
   </div>
 
-  <script>
-    // 取得台灣本地 YYYY-MM-DD
-    function getLocalDateStr(offsetDays = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + offsetDays);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    let currentOffset = 0;
-    function activeDate() { return getLocalDateStr(currentOffset); }
-
-    function changeDate(delta) {
-      currentOffset += delta;
-      document.getElementById('preview').style.display = 'none';
-      document.getElementById('statusText').innerText = '';
-      render();
-    }
-
-    function getSettings() {
-      return {
-        apiKey: localStorage.getItem('gemini_api_key') || '',
-        goal: Number(localStorage.getItem('daily_cal_goal') || 1800),
-        waterGoal: Number(localStorage.getItem('daily_water_goal') || 2000)
-      };
-    }
-
-    function openSettings() {
-      const s = getSettings();
-      document.getElementById('apiKeyInput').value = s.apiKey;
-      document.getElementById('goalInput').value = s.goal;
-      document.getElementById('waterGoalInput').value = s.waterGoal;
-      document.getElementById('settingsModal').style.display = 'flex';
-    }
-
-    function saveSettings() {
-      localStorage.setItem('gemini_api_key', document.getElementById('apiKeyInput').value.trim());
-      localStorage.setItem('daily_cal_goal', document.getElementById('goalInput').value || 1800);
-      localStorage.setItem('daily_water_goal', document.getElementById('waterGoalInput').value || 2000);
-      document.getElementById('settingsModal').style.display = 'none';
-      render();
-    }
-
-    // 飲食資料存取
-    function getLogs() { return JSON.parse(localStorage.getItem('food_log_' + activeDate()) || '[]'); }
-
-    function saveLogs(logs) { localStorage.setItem('food_log_' + activeDate(), JSON.stringify(logs)); render(); }
-function deleteItem(idx) { const logs = getLogs(); logs.splice(idx, 1); saveLogs(logs); }
-// 飲水資料存取
-function getWater() { return Number(localStorage.getItem('water_log_' + activeDate()) || 0); }
-function addWater(ml) {
-localStorage.setItem('water_log_' + activeDate(), getWater() + ml);
-render();
-}
-function customWater() {
-const val = prompt('請輸入飲水毫升數 (ml)，例如 350：');
-if (val && !isNaN(val)) addWater(Number(val));
-}
-function resetWater() {
-if (confirm('確定要將這天的飲水量歸零嗎？')) {
-localStorage.setItem('water_log_' + activeDate(), 0);
-render();
-}
-}
-// 體重資料存取
-function getWeight(dateStr) { return localStorage.getItem('weight_log_' + dateStr) || ''; }
-function saveWeight() {
-const val = document.getElementById('weightInput').value.trim();
-if (!val || isNaN(val)) { alert('請輸入正確的公斤數，例如 65.4'); return; }
-localStorage.setItem('weight_log_' + activeDate(), Number(val).toFixed(1));
-document.getElementById('weightInput').value = '';
-render();
-}
-function render() {
-const dStr = activeDate();
-const label = currentOffset === 0 ? ${dStr} (今天) : (currentOffset === -1 ? ${dStr} (昨天) : dStr);
-document.getElementById('currentDateLabel').innerText = '📅 ' + label;
-const s = getSettings();
-document.getElementById('calGoalText').innerText = 目標: ${s.goal} kcal;
-// 渲染飲食
-const logs = getLogs();
-let cal = 0, pro = 0, carb = 0, fat = 0;
-const listEl = document.getElementById('foodList');
-listEl.innerHTML = logs.length ? '' : '這天尚無餐點紀錄';
-logs.forEach((item, i) => {
-cal += item.calories; pro += item.protein; carb += item.carbs; fat += item.fat;
-listEl.innerHTML +=  <div class="food-item"> <div> <div class="food-name">${item.name} <span style="font-weight:400; color:#6b7280;">(${item.grams}g)</span></div> <div class="food-meta">🔥 ${item.calories} kcal ｜ 蛋 ${item.protein}g・碳 ${item.carbs}g・脂 ${item.fat}g</div> </div> <button class="del-btn" onclick="deleteItem(${i})">刪除</button> </div>;
-});
-document.getElementById('totCal').innerText = Math.round(cal);
-document.getElementById('totPro').innerText = Math.round(pro) + 'g';
-document.getElementById('totCarb').innerText = Math.round(carb) + 'g';
-document.getElementById('totFat').innerText = Math.round(fat) + 'g';
-// 渲染飲水
-const w = getWater();
-document.getElementById('waterVal').innerText = w;
-document.getElementById('waterGoalLabel').innerText = / ${s.waterGoal} ml;
-const pct = Math.min(100, Math.round((w / s.waterGoal) * 100));
-document.getElementById('waterBar').style.width = pct + '%';
-// 渲染體重與前一天對比
-const curW = getWeight(dStr);
-const prevW = getWeight(getLocalDateStr(currentOffset - 1));
-document.getElementById('weightDisplay').innerText = curW || '--';
-const diffEl = document.getElementById('weightDiff');
-if (curW && prevW) {
-const diff = (Number(curW) - Number(prevW)).toFixed(1);
-diffEl.innerText = diff > 0 ? +${diff}kg : ${diff}kg;
-} else {
-diffEl.innerText = '';
-}
-}
-function compressImage(file) {
-return new Promise((resolve) => {
-const reader = new FileReader();
-reader.onload = (e) => {
-const img = new Image();
-img.onload = () => {
-const canvas = document.createElement('canvas');
-const maxW = 800;
-const scale = Math.min(1, maxW / img.width);
-canvas.width = img.width * scale;
-canvas.height = img.height * scale;
-canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
-};
-img.src = e.target.result;
-};
-reader.readAsDataURL(file);
-});
-}
-async function handleImage(event) {
-const file = event.target.files[0];
-if (!file) return;
-const { apiKey } = getSettings();
-if (!apiKey) { alert('請先點右上角「設定」填入 Gemini API Key！'); openSettings(); return; }
-const preview = document.getElementById('preview');
-preview.src = URL.createObjectURL(file);
-preview.style.display = 'block';
-const status = document.getElementById('statusText');
-status.innerText = '⏳ AI 正在分析食物成分與熱量...';
-try {
-const base64Data = await compressImage(file);
-const prompt = 你是一位台灣專業營養師。請辨識照片中的所有食物，估算各自重量(克)、熱量(kcal)、蛋白質(g)、碳水化合物(g)、脂肪(g)。請嚴格只回傳純 JSON 陣列，不要任何 markdown 標記或額外文字，格式如下：[{"name":"食物名稱","grams":150,"calories":250,"protein":20,"carbs":15,"fat":10}];
-const endpoint = 'googleapis.com' + apiKey;
-const res = await fetch(endpoint, {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({
-contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }]
-})
-});
-const data = await res.json();
-if (data.error) throw new Error(data.error.message);
-let rawText = data.candidates[0].content.parts[0].text.replace(/json|/g, '').trim();
-const items = JSON.parse(rawText);
-const logs = getLogs();
-items.forEach(it => logs.push({
-name: it.name || '未知食物',
-grams: Number(it.grams) || 0,
-calories: Number(it.calories) || 0,
-protein: Number(it.protein) || 0,
-carbs: Number(it.carbs) || 0,
-fat: Number(it.fat) || 0
-}));
-saveLogs(logs);
-status.innerText = ✅ 已自動加入 ${items.length} 項食物紀錄！;
-} catch (err) {
-status.innerText = '❌ 分析失敗：' + err.message;
-}
-event.target.value = '';
-}
-render();
-if (!getSettings().apiKey) setTimeout(openSettings, 400);
+  <script src="app.js"></script>
+</body>
+</html>
