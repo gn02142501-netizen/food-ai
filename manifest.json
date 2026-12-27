@@ -1,0 +1,15 @@
+{
+  "name": "AI 熱量與成分紀錄",
+  "short_name": "AI熱量紀錄",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
